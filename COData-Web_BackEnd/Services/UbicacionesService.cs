@@ -76,16 +76,22 @@ namespace COData_Web_BackEnd.Services
         {
             using SqlConnection conn = new SqlConnection(_connectionString);
             using SqlCommand cmd = new SqlCommand("sp_Ubicacion_Insertar", conn);
-
             cmd.CommandType = CommandType.StoredProcedure;
 
-            cmd.Parameters.AddWithValue("@Direccion", ubicacion.Direccion);
-            cmd.Parameters.AddWithValue("@Ciudad", ubicacion.Ciudad);
+            // Manejo profesional de nulos para ADO.NET
+            cmd.Parameters.AddWithValue("@Direccion", (object)ubicacion.Direccion ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Ciudad", (object)ubicacion.Ciudad ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@Latitud", ubicacion.Latitud);
             cmd.Parameters.AddWithValue("@Longitud", ubicacion.Longitud);
 
             conn.Open();
-            cmd.ExecuteNonQuery();
+
+            // Cambiamos ExecuteNonQuery por ExecuteScalar para atrapar el SCOPE_IDENTITY
+            var result = cmd.ExecuteScalar();
+            if (result != null && result != DBNull.Value)
+            {
+                ubicacion.UbicacionId = Convert.ToInt32(result);
+            }
 
             return ubicacion;
         }

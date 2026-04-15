@@ -85,7 +85,6 @@ namespace COData_Web_BackEnd.Services
         {
             using SqlConnection conn = new SqlConnection(_connectionString);
             using SqlCommand cmd = new SqlCommand("sp_Reporte_Insertar", conn);
-
             cmd.CommandType = CommandType.StoredProcedure;
 
             cmd.Parameters.AddWithValue("@UsuarioId", reporte.UsuarioId);
@@ -97,9 +96,25 @@ namespace COData_Web_BackEnd.Services
             cmd.Parameters.AddWithValue("@Prioridad", reporte.Prioridad);
 
             conn.Open();
-            cmd.ExecuteNonQuery();
+
+            // Atrapar el SCOPE_IDENTITY
+            var result = cmd.ExecuteScalar();
+            if (result != null && result != DBNull.Value)
+            {
+                reporte.ReporteId = Convert.ToInt32(result);
+            }
 
             return reporte;
+        }
+
+        private bool UbicacionExists(int ubicacionId)
+        {
+            using SqlConnection conn = new SqlConnection(_connectionString);
+            using SqlCommand cmd = new SqlCommand(
+                "SELECT COUNT(1) FROM Ubicaciones WHERE UbicacionId = @UbicacionId", conn);
+            cmd.Parameters.AddWithValue("@UbicacionId", ubicacionId);
+            conn.Open();
+            return (int)cmd.ExecuteScalar() > 0;
         }
 
         public Reportes UpdateReporte(int id, Reportes reporte)
